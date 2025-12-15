@@ -51,7 +51,7 @@ $today = [datetime]::Today
 $todayFormatted = $today.ToString("s")
 $yesterday = $today.AddDays(-1).ToString("s")
 $beforeYesterday = $today.AddDays(-3).ToString("s")
-$StartDateSearch = $yesterday
+$StartDateSearch = $beforeYesterday
 $EndDateSearch =$todayFormatted
 Write-Output $todayFormatted
 Write-Output $yesterday

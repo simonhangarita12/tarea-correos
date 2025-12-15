@@ -46,17 +46,16 @@ reuniones_sin_asistentes=filt[(filt["tiempo conectado asistentes"]<timedelta(min
                               & (filt["reuniones"]==1)]
 
 
-
 df=reuniones_sin_asistentes[["Empresa","Nombre","hora de ingreso","hora de salida"]]
 
 #Lo siguiente solo se va usar para filtrar casos que no deberían entrar al correo 
 # con reuniones no realizadas
 #print(df[df["Empresa"]=="Asesoría Vía firma colombia "])
-fecha_str1="2025-07-08 11:01:55.347000"
+fecha_str1="2025-12-09 16:00:26.409000"
 fecha_dt1 = dt.strptime(fecha_str1, "%Y-%m-%d %H:%M:%S.%f")
-fecha_str2="2025-07-07 09:05:00.340000"
+fecha_str2="2025-11-28 08:59:09.105000"
 fecha_dt2 = dt.strptime(fecha_str2, "%Y-%m-%d %H:%M:%S.%f")
-fecha_str3="2025-06-16 16:16:12.282000"
+fecha_str3="2025-09-05 14:03:57.498000"
 fecha_dt3 = dt.strptime(fecha_str3, "%Y-%m-%d %H:%M:%S.%f")
 fecha_str4="2025-05-23 14:51:58.502000"
 fecha_dt4 = dt.strptime(fecha_str4, "%Y-%m-%d %H:%M:%S.%f")
@@ -79,51 +78,36 @@ df=df[df["hora de ingreso"]!=fecha_dt7]
 df=df.sort_values(by="Nombre")
 
 
-from win32com.client import Dispatch
-
 html = """
 <!DOCTYPE html>
 <html>
 <head>
-<style>
-  table {
-    border-collapse: collapse;
-    width: 100%;
-    font-family: Arial, sans-serif;
-  }
-  th, td {
-    border: 1px solid #dddddd;
-    text-align: left;
-    padding: 8px;
-  }
-  th {
-    background-color: #f2f2f2;
-    font-weight: bold;
-  }
-  tr:nth-child(even) {
-    background-color: #f9f9f9;
-  }
-</style>
 </head>
 <body>
 <h2>Reporte de Reuniones No Realizadas</h2>
-<table>
+<table style="border-collapse: collapse; width: 100%; font-family: Arial, sans-serif;">
   <tr>
-    <th>Cliente</th>
-    <th>Analista</th>
-    <th>Hora de conexión</th>
-    <th>Hora de desconexión</th>
+    <th style="border: 1px solid #dddddd; text-align: left; padding: 8px; background-color: #f2f2f2; font-weight: bold;">Cliente</th>
+    <th style="border: 1px solid #dddddd; text-align: left; padding: 8px; background-color: #f2f2f2; font-weight: bold;">Analista</th>
+    <th style="border: 1px solid #dddddd; text-align: left; padding: 8px; background-color: #f2f2f2; font-weight: bold;">Hora de conexión</th>
+    <th style="border: 1px solid #dddddd; text-align: left; padding: 8px; background-color: #f2f2f2; font-weight: bold;">Hora de desconexión</th>
   </tr>
 """
 
 
-for _, row in df.iterrows():
+for i, row in df.iterrows():
+    
+    row_bg_color = "#f9f9f9" if (i % 2 != 0) else "white" 
+
+    hora_ingreso_str = str(row['hora de ingreso']) if pd.notna(row['hora de ingreso']) else ''
+    hora_salida_str = str(row['hora de salida']) if pd.notna(row['hora de salida']) else ''
+
     html += f"""
-  <tr>
-    <td>{row['Empresa']}</td>
-    <td>{row['Nombre']}</td>
-    <td>{row['hora de ingreso']}</td>
-    <td>{row['hora de salida']}</td>
+  <tr style="background-color: {row_bg_color};">
+    <td style="border: 1px solid #dddddd; text-align: left; padding: 8px;">{row['Empresa']}</td>
+    <td style="border: 1px solid #dddddd; text-align: left; padding: 8px;">{row['Nombre']}</td>
+    <td style="border: 1px solid #dddddd; text-align: left; padding: 8px;">{hora_ingreso_str}</td>
+    <td style="border: 1px solid #dddddd; text-align: left; padding: 8px;">{hora_salida_str}</td>
   </tr>
 """
 
@@ -135,11 +119,9 @@ html += """
 """.format(len(df))
 
 
-outlook = Dispatch("Outlook.Application")
-draft = outlook.CreateItem(0)
-draft.Subject =  f"Reuniones no realizadas - {pd.Timestamp.now().strftime('%Y-%m-%d')}"
-draft.HTMLBody = html
-draft.Save()
+from win32com.client import Dispatch
+import pandas as pd
+
 
 df=df.rename(columns={"Empresa":"Cliente",
                       "Nombre":"Analista",
@@ -149,4 +131,12 @@ df=df.rename(columns={"Empresa":"Cliente",
 
 
 df.to_excel("Reuniones_sin_asistencia.xlsx")
-print("Correo creado exitosamente en Borradores de Outlook")
+#df["Fecha de Conexión"]=df.apply(lambda x:str(x["Fecha de Conexión"]),axis=1)
+#df["Fecha de desconexión"]=df.apply(lambda x:str(x["Fecha de desconexión"]),axis=1)
+
+outlook = Dispatch("Outlook.Application")
+draft = outlook.CreateItem(0)
+draft.Subject =  f"Reuniones no realizadas - {pd.Timestamp.now().strftime('%Y-%m-%d')}"
+draft.HTMLBody = html
+draft.Save()
+print("Correo enviado al draft")
